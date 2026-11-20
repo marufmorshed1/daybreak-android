@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Assumed data model:
+    // users/{Firebase Auth UID}/alarms/{alarm UUID}
+    // Each alarm contains exactly the fields serialized by AlarmRepository:
+    // id (required string, must match document ID), hour/minute (required ints),
+    // label (required 1–64 character string), days (required list of 0–7
+    // distinct calendar-day integers, Sunday=1 through Saturday=7), enabled
+    // (bool), tone (Dawn/Soft chime/Birdsong), snoozeMinutes (5/9/10/15),
+    // vibrate/gentleRise (bool), updatedAt (non-negative epoch milliseconds).
+    // There are no user profile documents or other client-accessible paths.
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function hasRequiredAlarmFields(data) {
+      return data.keys().hasAll([
+        'id', 'hour', 'minute', 'label', 'days', 'enabled', 'tone',
+        'snoozeMinutes', 'vibrate', 'gentleRise', 'updatedAt'
+      ]);
+    }
+
+    function isValidAlarm(data, alarmId) {
+      return hasRequiredAlarmFields(data)
+        && data.keys().hasOnly([
+          'id', 'hour', 'minute', 'label', 'days', 'enabled', 'tone',
+          'snoozeMinutes', 'vibrate', 'gentleRise', 'updatedAt'
+        ])
+        && data.id is string
+        && data.id.size() == 36
+        && data.id.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+        && data.id == alarmId
+        && data.hour is int && data.hour >= 0 && data.hour <= 23
+        && data.minute is int && data.minute >= 0 && data.minute <= 59
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 64
+        && data.days is list && data.days.size() <= 7
+        && data.days.hasOnly([1, 2, 3, 4, 5, 6, 7])
+        && data.days.toSet().size() == data.days.size()
+        && data.enabled is bool
+        && data.tone is string && data.tone in ['Dawn', 'Soft chime', 'Birdsong']
+        && data.snoozeMinutes is int && data.snoozeMinutes in [5, 9, 10, 15]
+        && data.vibrate is bool
+        && data.gentleRise is bool
+        && data.updatedAt is int && data.updatedAt >= 0;
+    }
+
+    match /users/{userId}/alarms/{alarmId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidAlarm(request.resource.data, alarmId);
+      allow update: if isOwner(userId) && isValidAlarm(request.resource.data, alarmId);
+      allow delete: if isOwner(userId);
+    }
+
+    // Deny root user documents and every other path by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
