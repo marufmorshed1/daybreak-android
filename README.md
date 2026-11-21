@@ -2,7 +2,7 @@
 
 **A quiet Android alarm clock for a gentler start to the day.**
 
-Daybreak keeps alarm setup simple while making the important details easy to reach: the next alarm, repeat days, sound, snooze, vibration, and a gradual volume rise. Alarms are scheduled on the phone and continue to work offline. Sign in with the same Google account on each phone to sync schedules through Firebase.
+Daybreak keeps alarm setup simple while making the important details easy to reach: the next alarm, repeat days, sound, snooze, vibration, and a gradual volume rise. Alarms are scheduled on the phone and continue to work offline. Sign in with the same account on each phone to sync schedules through Firebase. Google and email/password sign-in are available; phone sign-in is included in the app but requires Firebase SMS billing to be enabled first.
 
 ## A look at Daybreak
 
@@ -22,6 +22,8 @@ Daybreak keeps alarm setup simple while making the important details easy to rea
 - Ring with a full-screen alarm view and notification actions to stop or snooze.
 - Schedule alarms locally with Android's alarm service; restore them after reboot, time changes, and app updates.
 - Keep alarms available offline, then sync across signed-in devices with Cloud Firestore.
+- Sign in with Google or an email address and password. Email/password accounts do not require a verification code.
+- Phone number sign-in uses an SMS one-time code and may incur carrier and Firebase charges; it cannot be used while this project stays on the no-billing Spark setup.
 - Use a minimal Jetpack Compose interface with light, calm colors.
 
 ## How alarms and sync work
@@ -67,7 +69,9 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 The Firebase project is `daybreak-alarm-20261121`. It uses the Standard Cloud Firestore database in Sydney (`australia-southeast1`) on the Spark plan, with no billing account attached. Firestore security rules are in `firestore.rules` and restrict alarm data to the authenticated owner's UID.
 
-Google sign-in is enabled for Firebase Authentication. The OAuth app is named **Daybreak Alarm**, with **marufmorshed35@gmail.com** as its support contact. The Android app's debug signing fingerprint is registered with Firebase, and the local debug build now includes its Google OAuth client configuration.
+Google and email/password sign-in are enabled for Firebase Authentication. The OAuth app is named **Daybreak Alarm**, with **marufmorshed35@gmail.com** as its support contact. The Android app's debug signing fingerprint is registered with Firebase, and the local debug build includes its Google OAuth client configuration. Email/password login does not send a verification code; account creation requires an eight-character minimum password in Daybreak.
+
+Phone sign-in is implemented in the Android client, but Firebase requires a linked Cloud Billing account to use its SMS service, and SMS is billed per message. To keep this personal project on the no-cost Spark plan, billing has not been linked and the Firebase Phone provider has not been activated. If enabled later, use an SMS region policy that allows only intended countries and monitor SMS usage to reduce abuse.
 
 To prepare another local build for Firebase:
 
@@ -78,17 +82,19 @@ To prepare another local build for Firebase:
    ```
 
 2. If you sign a release build with a different key, register that key's SHA-1 fingerprint in Firebase project settings.
-3. Install the app on each phone and sign in with the same Google account.
+3. Install the app on each phone and sign in with the same Google account or email/password account.
 
 `app/google-services.json` is intentionally ignored by Git. The app can still run in local-only mode without it. Firestore's Android SDK queues supported writes while offline. Devices catch up from the remote listener when online; alarms already scheduled on a device continue to ring locally.
 
 ## Security and privacy
 
 - Firestore rules deny access outside `users/{uid}/alarms/{alarmId}` and require the request's authenticated UID to match the document owner.
+- Firebase Authentication manages credentials; passwords are never stored by Daybreak. Sign-in failures use a generic message to avoid exposing account lookup details. Email/password login skips email ownership verification by design, so an address typo can prevent account recovery.
 - Alarm fields and values are validated in `firestore.rules`; the Android client also validates remote records before scheduling them.
 - `google-services.json`, signing keys, local Gradle properties, build output, and local SDK paths are excluded from Git.
 - Android backup and device-transfer backup are disabled for alarm data.
 - Firebase remains on the Spark plan with no billing account attached. Free quotas have limits; usage beyond those limits can require a billing plan.
+- Phone authentication sends SMS and requires a billing account; it remains inactive until the owner chooses to enable billing and the Phone provider.
 - Exact alarms, notifications, and lock-screen presentation depend on Android permissions and device power settings. Force-stopping the app prevents broadcasts until Android allows it to run again.
 
 ## Project status

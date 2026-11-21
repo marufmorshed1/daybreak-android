@@ -59,6 +59,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.auth.PhoneAuthCredential
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -100,6 +105,7 @@ fun DaybreakScreen(repository: AlarmRepository, activity: Activity) {
     var showSettings by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var showAuth by remember { mutableStateOf(false) }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         scope.launch { snackbar.showSnackbar(if (granted) "Notifications are ready" else "Enable notifications in Android settings") }
@@ -167,7 +173,7 @@ fun DaybreakScreen(repository: AlarmRepository, activity: Activity) {
             }
             item { SyncCard(sync.configured, sync.signedInAs, sync.message, onClick = {
                 if (!sync.configured) showSettings = true
-                else if (sync.signedInAs == null) scope.launch { busy = true; errorText = null; runCatching { repository.signIn(activity) }.onFailure { errorText = it.message ?: "Sign-in didn't complete" }; busy = false }
+                else if (sync.signedInAs == null) showAuth = true
                 else repository.signOut()
             }, busy = busy) }
             item { PermissionCard(onNotifications = {
@@ -198,6 +204,116 @@ fun DaybreakScreen(repository: AlarmRepository, activity: Activity) {
         onDelete = { id -> repository.delete(id); showEditor = false },
     )
     if (showSettings) PreferencesDialog(onDismiss = { showSettings = false }, syncText = sync.message)
+    if (showAuth) AuthDialog(repository, activity, onDismiss = { showAuth = false }, onSignedIn = { showAuth = false }, onError = { errorText = it })
+}
+
+@Composable
+private fun AuthDialog(
+    repository: AlarmRepository,
+    activity: Activity,
+    onDismiss: () -> Unit,
+    onSignedIn: () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var method by remember { mutableStateOf("Email") }
+    var createAccount by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var verificationId by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var phoneMessage by remember { mutableStateOf<String?>(null) }
+
+    fun report(error: Throwable) {
+        busy = false
+        onError("Sign-in could not be completed. Check your details and connection, then try again.")
+    }
+    fun acceptPhoneCredential(credential: PhoneAuthCredential) {
+        scope.launch {
+            busy = true
+            runCatching { repository.completePhoneSignIn(credential) }
+                .onSuccess { busy = false; onSignedIn() }
+                .onFailure { report(it) }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sync your alarms", fontFamily = FontFamily.Serif, fontSize = 24.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("Google", "Email", "Phone").forEach { option ->
+                        FilterChip(selected = method == option, onClick = { method = option }, label = { Text(option, fontSize = 11.sp) })
+                    }
+                }
+                when (method) {
+                    "Google" -> {
+                        Text("Continue with your Google account to sync alarms across your devices.", color = Color(0xFF737C72), fontSize = 12.sp)
+                        Button(enabled = !busy, onClick = {
+                            busy = true
+                            scope.launch {
+                                runCatching { repository.signIn(activity) }
+                                    .onSuccess { busy = false; onSignedIn() }
+                                    .onFailure { report(it) }
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Please wait…" else "Continue with Google") }
+                    }
+                    "Email" -> {
+                        OutlinedTextField(email, { email = it.take(254) }, label = { Text("Email") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(password, { password = it.take(128) }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
+                        Text("No email code is sent. Use an address you can recover if you forget your password.", color = Color(0xFF737C72), fontSize = 10.sp)
+                        Button(enabled = !busy && email.isNotBlank() && password.isNotBlank(), onClick = {
+                            busy = true
+                            scope.launch {
+                                runCatching { if (createAccount) repository.createEmailAccount(email, password) else repository.signInWithEmail(email, password) }
+                                    .onSuccess { busy = false; onSignedIn() }
+                                    .onFailure { report(it) }
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Please wait…" else if (createAccount) "Create account" else "Sign in") }
+                        TextButton(onClick = { createAccount = !createAccount }) { Text(if (createAccount) "Already have an account? Sign in" else "New here? Create an account") }
+                    }
+                    else -> {
+                        Text("Phone sign-in is not enabled for this Firebase project yet. Firebase requires a billing account for SMS, and charges per message. Email sign-in is available without SMS billing.", color = Color(0xFF8A6B42), fontSize = 10.sp)
+                        if (verificationId == null) {
+                            OutlinedTextField(phone, { phone = it.take(20) }, label = { Text("Phone number") }, placeholder = { Text("+61 400 000 000") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), modifier = Modifier.fillMaxWidth())
+                            Text("Use international format, including country code. Firebase sends an SMS code; carrier charges may apply.", color = Color(0xFF737C72), fontSize = 10.sp)
+                            Button(enabled = !busy && phone.startsWith("+") && phone.length >= 8, onClick = {
+                                busy = true; phoneMessage = null
+                                repository.startPhoneSignIn(activity, phone,
+                                    onCodeSent = { id, _ -> verificationId = id; busy = false; phoneMessage = "Code sent. Enter it below." },
+                                    onCompleted = { acceptPhoneCredential(it) },
+                                    onFailure = {
+                                        busy = false
+                                        phoneMessage = if (it is com.google.firebase.auth.FirebaseAuthException && it.errorCode == "ERROR_OPERATION_NOT_ALLOWED")
+                                            "Phone sign-in is currently disabled in Firebase. It needs a billing account and SMS is charged per message."
+                                        else "Couldn't send an SMS code. Check the number and try again."
+                                    },
+                                )
+                            }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Sending…" else "Send SMS code") }
+                        } else {
+                            Text("Enter the code sent to $phone", color = Color(0xFF737C72), fontSize = 12.sp)
+                            OutlinedTextField(code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("6-digit code") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
+                            Button(enabled = !busy && code.length == 6, onClick = {
+                                busy = true
+                                scope.launch {
+                                    runCatching { repository.confirmPhoneCode(verificationId.orEmpty(), code) }
+                                        .onSuccess { busy = false; onSignedIn() }
+                                        .onFailure { report(it) }
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Verifying…" else "Verify and sign in") }
+                            TextButton(onClick = { verificationId = null; code = "" }) { Text("Change number") }
+                        }
+                        phoneMessage?.let { Text(it, color = Color(0xFF62806A), fontSize = 11.sp) }
+                    }
+                }
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 @Composable

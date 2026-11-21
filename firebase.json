@@ -5,6 +5,7 @@
   },
   "auth": {
     "providers": {
+      "emailPassword": true,
       "googleSignIn": {
         "oAuthBrandDisplayName": "Daybreak Alarm",
         "supportEmail": "marufmorshed35@gmail.com"

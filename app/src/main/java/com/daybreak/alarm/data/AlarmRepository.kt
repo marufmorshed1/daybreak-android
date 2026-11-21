@@ -12,6 +12,9 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.auth.PhoneAuthCredential
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
@@ -19,6 +22,7 @@ import com.google.firebase.firestore.Source
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.TimeUnit
 
 data class SyncState(val configured: Boolean, val signedInAs: String?, val message: String)
 
@@ -40,7 +44,7 @@ class AlarmRepository private constructor(context: Context) {
                 firestore = FirebaseFirestore.getInstance()
             }
         }
-        auth?.addAuthStateListener { handleAuthChange(it.currentUser?.uid, it.currentUser?.email) }
+        auth?.addAuthStateListener { handleAuthChange(it.currentUser?.uid, it.currentUser?.email ?: it.currentUser?.phoneNumber) }
     }
 
     fun upsert(alarm: AlarmSchedule) {
@@ -92,14 +96,57 @@ class AlarmRepository private constructor(context: Context) {
         firebaseAuth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
     }
 
+    suspend fun signInWithEmail(email: String, password: String) {
+        val firebaseAuth = auth ?: error("Add your Firebase project config before turning on sync.")
+        firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
+    }
+
+    suspend fun createEmailAccount(email: String, password: String) {
+        val firebaseAuth = auth ?: error("Add your Firebase project config before turning on sync.")
+        require(password.length >= 8) { "Use a password with at least 8 characters." }
+        firebaseAuth.createUserWithEmailAndPassword(email.trim(), password).await()
+    }
+
+    fun startPhoneSignIn(
+        activity: Activity,
+        phoneNumber: String,
+        onCodeSent: (String, PhoneAuthProvider.ForceResendingToken) -> Unit,
+        onCompleted: (PhoneAuthCredential) -> Unit,
+        onFailure: (Exception) -> Unit,
+    ) {
+        val firebaseAuth = auth ?: run { onFailure(IllegalStateException("Add your Firebase project config before turning on sync.")); return }
+        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: PhoneAuthCredential) = onCompleted(credential)
+            override fun onVerificationFailed(exception: com.google.firebase.FirebaseException) = onFailure(exception)
+            override fun onCodeSent(verificationId: String, token: PhoneAuthProvider.ForceResendingToken) = onCodeSent(verificationId, token)
+        }
+        val options = PhoneAuthOptions.newBuilder(firebaseAuth)
+            .setPhoneNumber(phoneNumber.trim())
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(activity)
+            .setCallbacks(callbacks)
+            .build()
+        PhoneAuthProvider.verifyPhoneNumber(options)
+    }
+
+    suspend fun confirmPhoneCode(verificationId: String, code: String) {
+        val firebaseAuth = auth ?: error("Add your Firebase project config before turning on sync.")
+        firebaseAuth.signInWithCredential(PhoneAuthProvider.getCredential(verificationId, code.trim())).await()
+    }
+
+    suspend fun completePhoneSignIn(credential: PhoneAuthCredential) {
+        val firebaseAuth = auth ?: error("Add your Firebase project config before turning on sync.")
+        firebaseAuth.signInWithCredential(credential).await()
+    }
+
     private fun handleAuthChange(uid: String?, email: String?) {
-        val ready = auth != null && googleWebClientIdResource(appContext) != 0
+        val ready = auth != null
         if (uid == currentUid) {
             val message = when {
                 uid != null -> "Syncing your devices"
                 ready -> "Alarms saved on this phone"
                 auth == null -> "Set up Firebase to sync alarms across devices"
-                else -> "Google sign-in isn't configured; alarms stay on this phone"
+                else -> "Firebase isn't configured; alarms stay on this phone"
             }
             _sync.value = SyncState(ready, email, message)
             return
@@ -115,7 +162,7 @@ class AlarmRepository private constructor(context: Context) {
             val message = when {
                 ready -> "Alarms saved on this phone"
                 auth == null -> "Set up Firebase to sync alarms across devices"
-                else -> "Google sign-in isn't configured; alarms stay on this phone"
+                else -> "Firebase isn't configured; alarms stay on this phone"
             }
             _sync.value = SyncState(ready, null, message)
             return
