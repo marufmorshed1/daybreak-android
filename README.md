@@ -67,21 +67,20 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 The Firebase project is `daybreak-alarm-20261121`. It uses the Standard Cloud Firestore database in Sydney (`australia-southeast1`) on the Spark plan, with no billing account attached. Firestore security rules are in `firestore.rules` and restrict alarm data to the authenticated owner's UID.
 
-The Google sign-in support contact for Daybreak is **marufmorshed35@gmail.com**. Google sign-in must be enabled for the Firebase Authentication provider before cross-device sync can be used. The Android app already contains the sign-in and sync paths; until the provider is enabled and the Firebase Android config is installed, it saves alarms on this device only.
+Google sign-in is enabled for Firebase Authentication. The OAuth app is named **Daybreak Alarm**, with **marufmorshed35@gmail.com** as its support contact. The Android app's debug signing fingerprint is registered with Firebase, and the local debug build now includes its Google OAuth client configuration.
 
-To prepare a local build for Firebase:
+To prepare another local build for Firebase:
 
-1. Enable Google in Firebase Authentication and select `marufmorshed35@gmail.com` as the support email.
-2. Fetch the Android configuration file:
+1. Fetch the Android configuration file:
 
    ```powershell
    npx -y firebase-tools@latest apps:sdkconfig ANDROID 1:257584932071:android:8f266236fa08325ab3ee42 --out app/google-services.json --project daybreak-alarm-20261121
    ```
 
-3. Add the SHA-1 certificate fingerprint for the signing key used by the installed build in Firebase project settings.
-4. Install the app on each phone and sign in with the same Google account.
+2. If you sign a release build with a different key, register that key's SHA-1 fingerprint in Firebase project settings.
+3. Install the app on each phone and sign in with the same Google account.
 
-`app/google-services.json` is intentionally ignored by Git. It is needed only for a Firebase-connected local build; the app can run in local-only mode without it. Firestore's Android SDK queues supported writes while offline. Devices catch up from the remote listener when online; alarms already scheduled on a device continue to ring locally.
+`app/google-services.json` is intentionally ignored by Git. The app can still run in local-only mode without it. Firestore's Android SDK queues supported writes while offline. Devices catch up from the remote listener when online; alarms already scheduled on a device continue to ring locally.
 
 ## Security and privacy
 
