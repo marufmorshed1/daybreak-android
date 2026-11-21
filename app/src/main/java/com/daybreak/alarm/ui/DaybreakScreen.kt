@@ -266,6 +266,10 @@ private fun AuthDialog(
                         OutlinedTextField(password, { password = it.take(128) }, label = { Text("Password") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
                         Text("No email code is sent. Use an address you can recover if you forget your password.", color = Color(0xFF737C72), fontSize = 10.sp)
                         Button(enabled = !busy && email.isNotBlank() && password.isNotBlank(), onClick = {
+                            if (AlarmRepository.isDisposableEmail(email)) {
+                                onError("Temporary email services aren't supported. Use a regular email address.")
+                                return@Button
+                            }
                             busy = true
                             scope.launch {
                                 runCatching { if (createAccount) repository.createEmailAccount(email, password) else repository.signInWithEmail(email, password) }

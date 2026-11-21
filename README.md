@@ -23,6 +23,7 @@ Daybreak keeps alarm setup simple while making the important details easy to rea
 - Schedule alarms locally with Android's alarm service; restore them after reboot, time changes, and app updates.
 - Keep alarms available offline, then sync across signed-in devices with Cloud Firestore.
 - Sign in with Google or an email address and password. Email/password accounts do not require a verification code.
+- Block a curated set of known disposable email domains during email/password sign-in and account creation; Firestore also rejects those password-authenticated sessions from synced data.
 - Phone number sign-in uses an SMS one-time code and may incur carrier and Firebase charges; it cannot be used while this project stays on the no-billing Spark setup.
 - Use a minimal Jetpack Compose interface with light, calm colors.
 
@@ -90,6 +91,7 @@ To prepare another local build for Firebase:
 
 - Firestore rules deny access outside `users/{uid}/alarms/{alarmId}` and require the request's authenticated UID to match the document owner.
 - Firebase Authentication manages credentials; passwords are never stored by Daybreak. Sign-in failures use a generic message to avoid exposing account lookup details. Email/password login skips email ownership verification by design, so an address typo can prevent account recovery.
+- Disposable-email blocking uses a maintained-in-code denylist of known domains, including Temp-Mail. Disposable services change domains frequently, so the list is not an exhaustive guarantee; Firebase Auth itself does not block temporary email services at account creation on this no-cost setup.
 - Alarm fields and values are validated in `firestore.rules`; the Android client also validates remote records before scheduling them.
 - `google-services.json`, signing keys, local Gradle properties, build output, and local SDK paths are excluded from Git.
 - Android backup and device-transfer backup are disabled for alarm data.

@@ -12,7 +12,17 @@ service cloud.firestore {
     // There are no user profile documents or other client-accessible paths.
 
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth != null
+        && request.auth.uid == userId
+        && isAllowedEmailAccount();
+    }
+
+    // Firebase Auth cannot block disposable domains at account creation on
+    // the current setup. Reject known temporary-mail email claims before
+    // granting access to synced data; phone-only accounts have no email claim.
+    function isAllowedEmailAccount() {
+      return !('email' in request.auth.token)
+        || !request.auth.token.email.matches('(?i)^[^@]+@([^@]+\\.)?(10minutemail\\.com|10minutemail\\.net|dispostable\\.com|emailondeck\\.com|fakeinbox\\.com|getnada\\.com|guerrillamail\\.com|guerrillamail\\.net|maildrop\\.cc|mailinator\\.com|mohmal\\.com|sharklasers\\.com|temp-mail\\.com|temp-mail\\.io|temp-mail\\.org|tempmail\\.com|tempmail\\.net|tempail\\.com|throwawaymail\\.com|trashmail\\.com|yopmail\\.com)$');
     }
 
     function hasRequiredAlarmFields(data) {

@@ -98,11 +98,13 @@ class AlarmRepository private constructor(context: Context) {
 
     suspend fun signInWithEmail(email: String, password: String) {
         val firebaseAuth = auth ?: error("Add your Firebase project config before turning on sync.")
+        require(!isDisposableEmail(email)) { "Temporary email services aren't supported. Use a regular email address." }
         firebaseAuth.signInWithEmailAndPassword(email.trim(), password).await()
     }
 
     suspend fun createEmailAccount(email: String, password: String) {
         val firebaseAuth = auth ?: error("Add your Firebase project config before turning on sync.")
+        require(!isDisposableEmail(email)) { "Temporary email services aren't supported. Use a regular email address." }
         require(password.length >= 8) { "Use a password with at least 8 characters." }
         firebaseAuth.createUserWithEmailAndPassword(email.trim(), password).await()
     }
@@ -260,6 +262,21 @@ class AlarmRepository private constructor(context: Context) {
     }.getOrNull()
 
     companion object {
+        private val disposableEmailDomains = setOf(
+            "10minutemail.com", "10minutemail.net", "dispostable.com", "emailondeck.com",
+            "fakeinbox.com", "getnada.com", "guerrillamail.com", "guerrillamail.net",
+            "maildrop.cc", "mailinator.com", "mohmal.com", "sharklasers.com",
+            "temp-mail.com", "temp-mail.io", "temp-mail.org", "tempmail.com", "tempmail.net",
+            "tempail.com", "throwawaymail.com", "trashmail.com", "yopmail.com",
+        )
+
+        fun isDisposableEmail(email: String): Boolean {
+            val normalized = email.trim().lowercase()
+            if (normalized.count { it == '@' } != 1) return false
+            val domain = normalized.substringAfterLast('@')
+            return disposableEmailDomains.any { domain == it || domain.endsWith(".$it") }
+        }
+
         @Volatile private var instance: AlarmRepository? = null
         fun get(context: Context): AlarmRepository = instance ?: synchronized(this) {
             instance ?: AlarmRepository(context.applicationContext).also { instance = it }
