@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="730" viewBox="0 0 1200 730" role="img" aria-labelledby="title desc">
   <title id="title">Daybreak alarm and sync workflow</title>
   <desc id="desc">Alarm changes save to local storage and Android's alarm service, then sync through Firebase for the signed-in user. When an alarm fires, a receiver starts a foreground audio service and alarm screen.</desc>
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#668571"/></marker><style>.bg{fill:#f6f7f2}.box{fill:#fff;stroke:#dfe5dc;stroke-width:2}.green{fill:#eaf0e8;stroke:#b9c9b8;stroke-width:2}.dark{fill:#34483d}.title{font:600 25px Arial,sans-serif;fill:#29362e}.txt{font:16px Arial,sans-serif;fill:#515c52}.small{font:14px Arial,sans-serif;fill:#718071}.lane{font:700 14px Arial,sans-serif;letter-spacing:2px;fill:#899588}.line{stroke:#668571;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke:#91a591;stroke-width:2.5;stroke-dasharray:8 7;fill:none;marker-end:url(#arrow)}</style></defs>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#668571"/></marker><style>.bg{fill:#f6f7f2}.box{fill:#fff;stroke:#dfe5dc;stroke-width:2}.green{fill:#eaf0e8;stroke:#b9c9b8;stroke-width:2}.dark{fill:#34483d}.title{font:600 25px Arial,sans-serif;fill:#29362e}.lighttitle{font:600 25px Arial,sans-serif;fill:#fff}.txt{font:16px Arial,sans-serif;fill:#515c52}.small{font:14px Arial,sans-serif;fill:#718071}.lane{font:700 14px Arial,sans-serif;letter-spacing:2px;fill:#899588}.line{stroke:#668571;stroke-width:3;fill:none;marker-end:url(#arrow)}.dash{stroke:#91a591;stroke-width:2.5;stroke-dasharray:8 7;fill:none;marker-end:url(#arrow)}</style></defs>
   <rect class="bg" width="1200" height="730" rx="28"/>
   <text x="56" y="63" class="title" font-size="30">Two paths, one reliable alarm</text>
   <text x="56" y="94" class="small">Local scheduling keeps alarms dependable; Firebase carries changes to your other signed-in devices.</text>
@@ -13,10 +13,10 @@
   <rect class="box" x="648" y="172" width="220" height="98" rx="18"/><text x="758" y="212" text-anchor="middle" class="title">Local alarm store</text><text x="758" y="240" text-anchor="middle" class="small">Available offline</text>
   <path class="line" d="M868 221h58"/>
   <rect class="green" x="934" y="172" width="210" height="98" rx="18"/><text x="1039" y="212" text-anchor="middle" class="title">AlarmManager</text><text x="1039" y="240" text-anchor="middle" class="small">Schedules on this phone</text>
-  <path class="dash" d="M467 270v62h320v-54"/>
+  <path class="dash" d="M467 270v34h291v34"/>
   <rect class="box" x="648" y="346" width="220" height="86" rx="18"/><text x="758" y="382" text-anchor="middle" class="title">Firebase Auth</text><text x="758" y="407" text-anchor="middle" class="small">Signed-in account UID</text>
   <path class="line" d="M868 389h58"/>
-  <rect class="dark" x="934" y="346" width="210" height="86" rx="18"/><text x="1039" y="382" text-anchor="middle" fill="#fff" class="title">Cloud Firestore</text><text x="1039" y="407" text-anchor="middle" fill="#d2dccf" class="small">users/{uid}/alarms</text>
+  <rect class="dark" x="934" y="346" width="210" height="86" rx="18"/><text x="1039" y="382" text-anchor="middle" class="lighttitle">Cloud Firestore</text><text x="1039" y="407" text-anchor="middle" fill="#d2dccf" class="small">users/{uid}/alarms</text>
   <text x="56" y="491" class="lane">WHEN THE ALARM FIRES</text>
   <rect class="box" x="56" y="520" width="230" height="94" rx="18"/><text x="171" y="557" text-anchor="middle" class="title">Alarm broadcast</text><text x="171" y="585" text-anchor="middle" class="small">Fired by Android</text>
   <path class="line" d="M286 567h58"/>
