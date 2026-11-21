@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" role="img" aria-labelledby="title desc">
+  <title id="title">Daybreak Android architecture</title>
+  <desc id="desc">Jetpack Compose UI calls an alarm repository and model. The repository writes local storage, schedules Android AlarmManager, and optionally syncs through Firebase Authentication and owner-scoped Cloud Firestore. Receivers launch an audio service, notification, and lock-screen alarm UI.</desc>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#668571"/></marker><style>.bg{fill:#f6f7f2}.panel{fill:#fff;stroke:#dfe5dc;stroke-width:2}.local{fill:#eaf0e8;stroke:#b9c9b8;stroke-width:2}.cloud{fill:#34483d}.heading{font:700 14px Arial,sans-serif;letter-spacing:2px;fill:#899588}.title{font:600 22px Arial,sans-serif;fill:#29362e}.txt{font:15px Arial,sans-serif;fill:#59645a}.light{font:15px Arial,sans-serif;fill:#d2dccf}.line{stroke:#668571;stroke-width:3;fill:none;marker-end:url(#arrow)}.dashed{stroke:#91a591;stroke-width:2.5;stroke-dasharray:8 7;fill:none;marker-end:url(#arrow)}</style></defs>
+  <rect class="bg" width="1200" height="600" rx="28"/>
+  <text x="54" y="58" class="title" font-size="30">Android first · local by default · sync when signed in</text>
+  <rect x="40" y="92" width="752" height="430" rx="24" fill="#eff3ec" stroke="#d9e2d6" stroke-width="2"/>
+  <text x="70" y="128" class="heading">ANDROID APP</text>
+  <rect class="panel" x="72" y="158" width="300" height="106" rx="18"/><text x="222" y="199" text-anchor="middle" class="title">Compose UI</text><text x="222" y="229" text-anchor="middle" class="txt">Alarm list · editor · preferences</text>
+  <path class="line" d="M222 264v44"/>
+  <rect class="local" x="72" y="316" width="300" height="106" rx="18"/><text x="222" y="357" text-anchor="middle" class="title">Repository + model</text><text x="222" y="387" text-anchor="middle" class="txt">Validation · repeat rules · merge</text>
+  <path class="line" d="M372 369h60"/>
+  <rect class="panel" x="438" y="158" width="310" height="106" rx="18"/><text x="593" y="199" text-anchor="middle" class="title">Private local storage</text><text x="593" y="229" text-anchor="middle" class="txt">Device-only alarm schedule</text>
+  <path class="line" d="M593 264v44"/>
+  <rect class="local" x="438" y="316" width="310" height="106" rx="18"/><text x="593" y="357" text-anchor="middle" class="title">AlarmManager</text><text x="593" y="387" text-anchor="middle" class="txt">Receiver → audio service → alarm UI</text>
+  <path class="dashed" d="M372 341c70-175 50-175 60-175"/>
+  <rect x="72" y="447" width="676" height="48" rx="14" fill="#34483d"/><text x="410" y="478" text-anchor="middle" class="light">No network required for alarms already scheduled on this phone</text>
+  <rect class="panel" x="832" y="92" width="328" height="430" rx="24"/>
+  <text x="864" y="128" class="heading">FIREBASE · OPTIONAL SYNC</text>
+  <rect class="local" x="864" y="158" width="264" height="106" rx="18"/><text x="996" y="199" text-anchor="middle" class="title">Firebase Auth</text><text x="996" y="229" text-anchor="middle" class="txt">Google account → UID</text>
+  <path class="line" d="M996 264v44"/>
+  <rect class="cloud" x="864" y="316" width="264" height="106" rx="18"/><text x="996" y="357" text-anchor="middle" fill="#fff" class="title">Cloud Firestore</text><text x="996" y="387" text-anchor="middle" class="light">Owner-scoped alarm records</text>
+  <path class="dashed" d="M748 369h116"/>
+  <text x="996" y="464" text-anchor="middle" class="txt">rules require request.auth.uid</text>
+  <text x="996" y="488" text-anchor="middle" class="txt">to match users/{uid}</text>
+  <text x="55" y="562" class="txt">Each device schedules its own alarms. Firestore distributes schedule data; it does not ring phones remotely.</text>
+</svg>

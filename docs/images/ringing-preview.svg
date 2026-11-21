@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="860" viewBox="0 0 430 860" role="img" aria-labelledby="title desc">
+  <title id="title">Ringing screen preview</title>
+  <desc id="desc">Preview of the Daybreak alarm screen with the current time, alarm label, Stop alarm and Snooze actions.</desc>
+  <rect width="430" height="860" rx="34" fill="#34483d"/>
+  <rect x="12" y="12" width="406" height="836" rx="28" fill="#34483d"/>
+  <circle cx="215" cy="243" r="42" fill="#ffffff22"/>
+  <text x="215" y="259" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" fill="#e9cb94">☼</text>
+  <text x="215" y="327" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="600" letter-spacing="4" fill="#d2dccf">DAYBREAK</text>
+  <text x="215" y="463" text-anchor="middle" font-family="Georgia,serif" font-size="106" letter-spacing="-5" fill="#f8f6ee">6:30</text>
+  <text x="215" y="521" text-anchor="middle" font-family="Georgia,serif" font-size="30" fill="#fff">Wake up</text>
+  <text x="215" y="553" text-anchor="middle" font-family="Arial,sans-serif" font-size="16" fill="#c5d2c4">A new day is waiting.</text>
+  <rect x="67" y="636" width="183" height="58" rx="29" fill="#f4f1e7"/>
+  <text x="158" y="672" text-anchor="middle" font-family="Arial,sans-serif" font-weight="600" font-size="16" fill="#34483d">Stop alarm</text>
+  <text x="315" y="671" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#f8f6ee">Snooze</text>
+  <rect x="186" y="827" width="58" height="5" rx="3" fill="#d9e0d5" opacity=".8"/>
+</svg>
